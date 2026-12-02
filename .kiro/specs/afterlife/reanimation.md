@@ -1,10 +1,28 @@
 # Reanimation
 
-**Status:** Proposed. Nothing in this document is implemented.
+**Status:** Partly implemented. `POST /api/reanimate` exists (see "Implementation status" below). The crew stages, the Tester, templates and the chat endpoint described in this document do not.
 
 **Depends on:** requirement 1 to 4 (the resurrection pipeline), requirement 8 (era and death cause), requirement 9 (Council Mode and the crew roles) in [`requirements.md`](requirements.md).
 
 Resurrection recovers what a dead site said. Reanimation asks what the site would be now: same soul, new body.
+
+## Implementation status
+
+The first route is built as a deliberately smaller slice than the design below. Where they differ, the route is what runs and the design is where it is meant to go.
+
+| Area | Built | Design (this document) |
+|---|---|---|
+| Request | `POST { extracted, mode }`, where `extracted` is the JSON `/api/resurrect` returned. | The server fetches the snapshot itself from `{ url, timestamp }`. |
+| Trust | The payload comes from the browser, so it is validated and size-limited, but it cannot be verified. Anyone can send text of their own, which makes the route a small public LLM proxy, bounded by the rate limit. | Content is fetched by the server and cannot be forged. |
+| evolve | One model call returning `{ title, tagline, sections: [{ heading, body }], footer }`, retried once if malformed. | Same intent, plus origin tags on every block and the Tester. |
+| triptych | **Three model calls** (one per era), run in parallel, returning `{ era1999, era2009, era2026 }`. | Zero model calls: fixed templates keep the content identical. |
+| ghost | Returns a chat session config built from the content. Makes no model call. | Same, plus a chat endpoint with a server-held persona. |
+| Crew stages | None. No Archaeologist, Designer or Tester. The mode is whatever the caller asks for. | Section 2 and sections 5 to 8. |
+| Fact checks | None. The prompts ask the model to preserve facts and add none, and nothing verifies it. | Section 8. |
+| Limits | 5 model requests per client per hour (`REANIMATE_MAX_PER_HOUR`), 3 running at once, 24,000 characters of site text per call. | Section 11. |
+| Key and model | `LLM_API_KEY` and `LLM_MODEL` from the environment, any OpenAI-compatible API (`LLM_BASE_URL`). The client adapts to providers that reject `max_tokens` or `temperature`. | Section 14, open question 1. |
+
+Two prompt details differ from a literal reading of the request. "Kept updating it for 25 years" uses the real number of years since the snapshot, and the ghost's "which died in {year}" falls back to "which is no longer online (the archive's copy dates from {year})" for sites outside the graveyard, where no death year is known.
 
 ## 1. Summary
 
