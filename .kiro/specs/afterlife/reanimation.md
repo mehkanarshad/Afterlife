@@ -1,6 +1,6 @@
 # Reanimation
 
-**Status:** Partly implemented. `POST /api/reanimate` exists (see "Implementation status" below). The crew stages, the Tester, templates and the chat endpoint described in this document do not.
+**Status:** Partly implemented. `POST /api/reanimate`, `POST /api/reanimate/chat` and the Reanimation panel in the result view exist (see "Implementation status" below). The crew stages, the Tester and the triptych templates described in this document do not.
 
 **Depends on:** requirement 1 to 4 (the resurrection pipeline), requirement 8 (era and death cause), requirement 9 (Council Mode and the crew roles) in [`requirements.md`](requirements.md).
 
@@ -16,10 +16,13 @@ The first route is built as a deliberately smaller slice than the design below. 
 | Trust | The payload comes from the browser, so it is validated and size-limited, but it cannot be verified. Anyone can send text of their own, which makes the route a small public LLM proxy, bounded by the rate limit. | Content is fetched by the server and cannot be forged. |
 | evolve | One model call returning `{ title, tagline, sections: [{ heading, body }], footer }`, retried once if malformed. | Same intent, plus origin tags on every block and the Tester. |
 | triptych | **Three model calls** (one per era), run in parallel, returning `{ era1999, era2009, era2026 }`. | Zero model calls: fixed templates keep the content identical. |
-| ghost | Returns a chat session config built from the content. Makes no model call. | Same, plus a chat endpoint with a server-held persona. |
+| ghost | `/api/reanimate` returns a session config (no model call). `POST /api/reanimate/chat { extracted, messages }` answers one question per call. The server rebuilds the persona prompt from `extracted` every turn, so the browser never supplies a system prompt. There is no server-held persona or `personaId`: the browser keeps the conversation. | A chat endpoint with a server-held persona. |
+| ghost safety | Replies have email addresses, phone numbers and links that are not on the page removed. At most 20 questions per conversation, 60 per client per hour. | Section 10. The street-address filter is not built. |
+| Panel | The result view has a Reanimation panel under the side-by-side: Evolve, Triptych and Ghost buttons. A mode loads when picked, is kept while the panel is open, and a mode is disabled when the page has too little content (section 3). A "Thin" page shows no panel. | Section 12: crew progress and mode tabs that re-run in another mode. |
 | Crew stages | None. No Archaeologist, Designer or Tester. The mode is whatever the caller asks for. | Section 2 and sections 5 to 8. |
 | Fact checks | None. The prompts ask the model to preserve facts and add none, and nothing verifies it. | Section 8. |
-| Limits | 5 model requests per client per hour (`REANIMATE_MAX_PER_HOUR`), 3 running at once, 24,000 characters of site text per call. | Section 11. |
+| Limits | 5 generate requests per client per hour (`REANIMATE_MAX_PER_HOUR`), 60 chat questions per client per hour, 3 model calls running at once, 24,000 characters of site text per call. | Section 11. |
+| Errors | Every error is `{ error, code }`, and the panel words its message from the code. | Not specified here. |
 | Key and model | `LLM_API_KEY` and `LLM_MODEL` from the environment, any OpenAI-compatible API (`LLM_BASE_URL`). The client adapts to providers that reject `max_tokens` or `temperature`. | Section 14, open question 1. |
 
 Two prompt details differ from a literal reading of the request. "Kept updating it for 25 years" uses the real number of years since the snapshot, and the ghost's "which died in {year}" falls back to "which is no longer online (the archive's copy dates from {year})" for sites outside the graveyard, where no death year is known.

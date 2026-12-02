@@ -56,8 +56,15 @@ export class LlmError extends Error {
   }
 }
 
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
 export interface ChatRequest {
   system: string;
+  /** Earlier turns of a conversation, oldest first. Sent between the system message and `user`. */
+  history?: ChatTurn[];
   user: string;
   temperature: number;
   maxTokens: number;
@@ -132,6 +139,7 @@ export async function chat(
       model: cfg.model,
       messages: [
         { role: "system", content: req.system },
+        ...(req.history ?? []),
         { role: "user", content: req.user },
       ],
       [quirks.tokenParam]: req.maxTokens,

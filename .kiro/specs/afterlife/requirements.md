@@ -220,6 +220,23 @@ Acceptance criteria:
 7. **CORS.** Every response, errors included, sends `Access-Control-Allow-Origin: *`. `OPTIONS` returns 204 with the allowed methods and headers. Responses are cached for 30 seconds.
 8. **Documentation.** The README has an "Afterlife Public API" section: what "public" means, the parameters and fields, `curl` and `fetch` examples, the raw record, and usage guidance.
 
+### 13. Reanimation panel
+
+**User story:** As a visitor looking at a resurrected site, I want to see it reimagined, so I can feel what it might have become. The design behind it is in [`reanimation.md`](reanimation.md).
+
+Acceptance criteria:
+
+1. **Placement.** A "Reanimation" panel sits under the Ghost and Resurrected columns and above the Post-Mortem Report, wherever a result is shown. It is not shown for a "Thin" snapshot.
+2. **Modes.** A row of three buttons: Evolve, Triptych and Ghost. Showing the panel makes no model call. A mode is fetched the first time it is picked and kept while the panel is open, so switching between modes costs nothing.
+3. **Eligibility.** A mode button is disabled, with the reason in its text, when the page lacks content for it: Evolve needs 3 fragments and 300 characters, Triptych needs 1 fragment, Ghost needs about 600 characters of paragraph text.
+4. **Loading.** While a mode loads, a shimmer in the style of the resurrection ceremony shows "Reanimating…" with the ceremony's blinking caret. Triptych shows three shimmer columns. The panel content rises in when a mode is picked.
+5. **Evolve.** One modern site preview in a window frame, with the badge "Reanimated for {current year}".
+6. **Triptych.** Three columns labeled 1999, 2009 and 2026, each rendering the model's text for that era in a matching style: a bevelled gray page in Times, a blue-gradient Web 2.0 page in Verdana, and a dark modern page. The columns stack on narrow screens.
+7. **Ghost.** A chat window. The ghost opens with a greeting, the visitor types a question, and the ghost answers in character. The conversation survives switching to another mode and back, including a question still being answered. Input is refocused after each answer. A conversation allows 20 questions and shows how many are left. A failed question is put back in the input.
+8. **Caption.** "This site never had this version. Afterlife imagined it." is always visible under the panel.
+9. **Failures.** Each failure is explained in the app's voice, with "Dig again" where retrying can help. A server with no model key says so, and resurrection still works.
+10. **Accessibility.** The mode buttons use `aria-pressed`. The chat is a labeled `role="log"`, and the loading and error states are announced. Animations are off under reduced motion.
+
 ## Constraints
 
 - Next.js 14 App Router, TypeScript strict mode, Tailwind CSS.

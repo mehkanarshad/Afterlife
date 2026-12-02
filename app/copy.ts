@@ -1,4 +1,6 @@
 import type { DeathCause } from "@/lib/post-mortem";
+import type { Mode } from "@/lib/reanimate/eligibility";
+import { isReanimateErrorCode, type ReanimateErrorCode } from "@/lib/reanimate/errors";
 import {
   ExtractedContent,
   THIN_THRESHOLD,
@@ -189,3 +191,83 @@ export const SHARE = {
     "No resurrection with this link is stored in this browser. Grave links only open in the browser that raised the site, and emptying the graveyard erases them.",
   missingLink: "Back to the graveyard",
 } as const;
+
+// ---- Reanimation panel -----------------------------------------------------
+
+export const REANIMATE = {
+  heading: "Reanimation",
+  intro: "Same soul, new body. Choose how to bring it back.",
+  modes: {
+    evolve: { label: "Evolve", hint: "The site, as if its owner never stopped updating it." },
+    triptych: { label: "Triptych", hint: "The same page in 1999, 2009 and 2026." },
+    ghost: { label: "Ghost", hint: "Talk to what the archive remembers." },
+  } satisfies Record<Mode, { label: string; hint: string }>,
+  // Shown on a disabled mode button: what the page would need.
+  needs: {
+    evolve: "Needs at least 3 fragments and 300 characters of text.",
+    triptych: "Needs at least one fragment of text.",
+    ghost: "Needs about 600 characters of paragraph text to remember.",
+  } satisfies Record<Mode, string>,
+  loading: "Reanimating…",
+  caption: "This site never had this version. Afterlife imagined it.",
+  badge: (year: number) => `Reanimated for ${year}`,
+  retry: "Dig again",
+  eras: { era1999: "1999", era2009: "2009", era2026: "2026" },
+  ghost: {
+    inputLabel: "Ask the ghost a question",
+    placeholder: "Ask it something…",
+    send: "Ask",
+    thinking: "The ghost is remembering…",
+    greeting: (name: string, diedYear: number | null, archivedYear: number) =>
+      diedYear !== null
+        ? `I am ${name}, gone since ${diedYear}. I remember what the archive kept of me from ${archivedYear}. Ask me anything.`
+        : `I am ${name}, no longer online. I remember what the archive kept of me from ${archivedYear}. Ask me anything.`,
+    turnsLeft: (n: number) => `${n} ${n === 1 ? "question" : "questions"} left`,
+    finished: "The echo has said all it can. Reanimate again to start a new conversation.",
+    youSaid: "You",
+  },
+} as const;
+
+/** Wording for each failure of /api/reanimate and its chat endpoint. */
+export function reanimateErrorCopy(
+  code: ReanimateErrorCode | "network",
+  retryAfterSec?: number
+): { message: string; hint: string } {
+  switch (code) {
+    case "not_configured":
+      return {
+        message: "The reanimation altar isn't set up on this server.",
+        hint: "Whoever runs it needs to add a model key. Resurrection still works without one.",
+      };
+    case "rate_limited": {
+      const minutes = retryAfterSec ? Math.max(1, Math.ceil(retryAfterSec / 60)) : null;
+      return {
+        message: "The crew needs a rest. Too many reanimations from you.",
+        hint: minutes ? `Try again in about ${minutes} ${minutes === 1 ? "minute" : "minutes"}.` : "Try again later.",
+      };
+    }
+    case "busy":
+      return { message: "The crew is busy with other reanimations.", hint: "Try again in a moment." };
+    case "timeout":
+      return { message: "The model took too long to answer.", hint: "Dig again in a moment." };
+    case "bad_model_answer":
+      return { message: "The ghost mumbled something unreadable.", hint: "Dig again." };
+    case "turn_limit":
+      return { message: REANIMATE.ghost.finished, hint: "" };
+    case "network":
+      return { message: "The spirits can't reach the server.", hint: "Check your connection, then dig again." };
+    case "too_large":
+    case "invalid_request":
+      return { message: "This page can't be reanimated as it is.", hint: "Try resurrecting it again." };
+    case "provider_error":
+    case "internal":
+    default:
+      return { message: "The reanimation failed.", hint: "Dig again in a moment." };
+  }
+}
+
+/** Reads the `code` from an error response, if it is one the UI knows. */
+export function errorCodeOf(body: unknown): ReanimateErrorCode | null {
+  const code = typeof body === "object" && body !== null ? (body as { code?: unknown }).code : undefined;
+  return isReanimateErrorCode(code) ? code : null;
+}

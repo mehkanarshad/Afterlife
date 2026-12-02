@@ -1,20 +1,14 @@
 "use client";
 
+import { AlertCard } from "./alert-card";
 import { ResurrectionCeremony } from "./ceremony";
 import { CouncilVerdictBadge } from "./council-debate";
-import { GhostIcon, SkullIcon, WarningIcon } from "./icons";
+import { GhostIcon, SkullIcon } from "./icons";
 import { PostMortemReport } from "./post-mortem-report";
+import { ReanimationPanel } from "./reanimation-panel";
+import { ShimmerLine } from "./shimmer";
 import { BUTTONS, EMPTY_STATE_HINT, EMPTY_STATE_TITLE, ERROR_COPY, emptyStateDetail } from "./copy";
 import { ErrorKind, ResurrectResult, isEmptyResult } from "./use-resurrect";
-
-// Placeholder line for the loading skeleton (pale gray gradient sweep).
-function ShimmerLine({ width }: { width: string }) {
-  return (
-    <div
-      className={`h-4 animate-shimmer rounded bg-[linear-gradient(90deg,rgba(200,200,210,0.05)_0%,rgba(200,200,210,0.18)_50%,rgba(200,200,210,0.05)_100%)] bg-[length:200%_100%] motion-reduce:animate-none ${width}`}
-    />
-  );
-}
 
 // The snapshot link, styled as a tombstone card.
 function TombstoneLink({ url }: { url: string }) {
@@ -78,18 +72,7 @@ function TwoColumns({ ghost, resurrected }: { ghost: React.ReactNode; resurrecte
 }
 
 export function ErrorAlert({ kind }: { kind: ErrorKind }) {
-  return (
-    <div
-      role="alert"
-      className="flex items-start gap-3 rounded-md border border-pumpkin/40 border-l-4 border-l-pumpkin bg-crypt px-4 py-3 text-left"
-    >
-      <WarningIcon className="mt-0.5 h-5 w-5 shrink-0 text-pumpkin" />
-      <div>
-        <p className="text-sm text-white">{ERROR_COPY[kind].message}</p>
-        <p className="mt-1 text-xs text-neutral-400">{ERROR_COPY[kind].hint}</p>
-      </div>
-    </div>
-  );
+  return <AlertCard message={ERROR_COPY[kind].message} hint={ERROR_COPY[kind].hint} />;
 }
 
 export function LoadingView({ council = false }: { council?: boolean }) {
@@ -226,6 +209,8 @@ export function ResultView({
           </section>
         }
       />
+      {/* Keyed by capture, so a new resurrection starts with a fresh panel. */}
+      <ReanimationPanel key={`${result.originalUrl}|${result.snapshotTimestamp}`} result={result} />
       <PostMortemReport result={result} onResurrectSnapshot={onResurrectSnapshot} />
     </div>
   );
